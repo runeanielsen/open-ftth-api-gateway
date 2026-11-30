@@ -53,15 +53,18 @@ namespace OpenFTTH.UtilityGraphService.Business.Outage.QueryHandlers
 
             if (networkInterestsResult.Value.IsNode)
             {
-                return Result.Ok(await GetOutageViewForRouteNodeAsync(networkInterestsResult.Value, query.EquipmentId).ConfigureAwait(false));
+                if (query.EquipmentId != null && query.EquipmentId != Guid.Empty)
+                    return Result.Ok(await GetOutageViewForRouteNodeEquipmentAsync(networkInterestsResult.Value, query.EquipmentId).ConfigureAwait(false));
+                else
+                    return Result.Ok(await GetOutageViewForConduitsAndCablesAsync(networkInterestsResult.Value).ConfigureAwait(false));
             }
             else
             {
-                return Result.Ok(await GetOutageViewForRouteSegmentAsync(networkInterestsResult.Value).ConfigureAwait(false));
+                return Result.Ok(await GetOutageViewForConduitsAndCablesAsync(networkInterestsResult.Value).ConfigureAwait(false));
             }
         }
 
-        private async Task<OutageViewNode> GetOutageViewForRouteNodeAsync(OutageProcessingState processingState, Guid? equipmentId)
+        private async Task<OutageViewNode> GetOutageViewForRouteNodeEquipmentAsync(OutageProcessingState processingState, Guid? equipmentId)
         {
             if (equipmentId == null)
                 throw new ApplicationException($"EquipmentId is missing. Must be provided when doing outage queries inside route nodes");
@@ -214,7 +217,7 @@ namespace OpenFTTH.UtilityGraphService.Business.Outage.QueryHandlers
             return nInstallationsFoundTerminalLevel;
         }
 
-        private async Task<OutageViewNode> GetOutageViewForRouteSegmentAsync(OutageProcessingState processingState)
+        private async Task<OutageViewNode> GetOutageViewForConduitsAndCablesAsync(OutageProcessingState processingState)
         {
             _spanEquipmentSpecifications = _eventStore.Projections.Get<SpanEquipmentSpecificationsProjection>().Specifications;
 
