@@ -123,7 +123,7 @@ namespace OpenFTTH.APIGateway.Conversion
 
             if (registerWalkOfInterestCommandResult.IsFailed)
             {
-                _logger.LogInformation("Failed to add conduit: " + externalId + " Error: " + registerWalkOfInterestCommandResult.Errors.First().Message);
+                _logger.LogInformation("Failed to add conduit: {ExternalId} Error: {ErrorMessage}", externalId, registerWalkOfInterestCommandResult.Errors.First().Message);
                 LogStatus((NpgsqlCommand)logCmd, _tableName, registerWalkOfInterestCommandResult.Errors.First().Message, externalId);
                 return registerWalkOfInterestCommandResult;
             }
@@ -153,7 +153,7 @@ namespace OpenFTTH.APIGateway.Conversion
 
             if (placeSpanEquipmentResult.IsFailed)
             {
-                _logger.LogInformation("Failed to add conduit: " + externalId + " Error: " + placeSpanEquipmentResult.Errors.First().Message);
+                _logger.LogInformation("Failed to add conduit: {ExternalId} Error: {ErrorMessage}", externalId, placeSpanEquipmentResult.Errors.First().Message);
                 LogStatus((NpgsqlCommand)logCmd, _tableName, placeSpanEquipmentResult.Errors.First().Message, externalId);
                 return placeSpanEquipmentResult;
             }
@@ -170,7 +170,7 @@ namespace OpenFTTH.APIGateway.Conversion
 
                 if (addStructureResult.IsFailed)
                 {
-                    _logger.LogInformation("Failed to add additional structures to: " + externalId + " Error: " + placeSpanEquipmentResult.Errors.First().Message);
+                    _logger.LogInformation("Failed to add additional structures to: {ExternalId} Error: {ErrorMessage}", externalId, placeSpanEquipmentResult.Errors.First().Message);
                     LogStatus((NpgsqlCommand)logCmd, _tableName, addStructureResult.Errors.First().Message, externalId);
                     return addStructureResult;
                 }

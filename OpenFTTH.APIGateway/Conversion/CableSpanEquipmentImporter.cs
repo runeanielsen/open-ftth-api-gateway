@@ -60,7 +60,7 @@ namespace OpenFTTH.APIGateway.Conversion
 
             if (!CheckIfConversionTableExists(_tableName))
             {
-                _logger.LogInformation($"{_tableName} don't exists. Will not import cables.");
+                _logger.LogInformation("{TableName} don't exists. Will not import cables.", _tableName);
                 return;
             }
 

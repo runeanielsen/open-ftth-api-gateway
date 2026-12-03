@@ -105,7 +105,7 @@ namespace OpenFTTH.RouteNetwork.Business.RouteElements.QueryHandlers
             var nodeTraceResultOrdered = nodeTraceResults.OrderBy(n => n.Distance).ToList();
 
             sw.Stop();
-            _logger.LogInformation($"{nShortestPathTraces} shortets path trace(s) processed in {sw.ElapsedMilliseconds} milliseconds finding the {query.MaxHits} nearest nodes to source node with id: {sourceRouteNode.Id}");
+            _logger.LogInformation("{ShortestPathTraceCount} shortets path trace(s) processed in {ElapsedMilliseconds} milliseconds finding the {MaxHits} nearest nodes to source node with id: {SourceRouteNodeId}", nShortestPathTraces, sw.ElapsedMilliseconds, query.MaxHits, sourceRouteNode.Id);
 
             List<NearestRouteNodeTraceResult> tracesToReturn = new();
             List<IRouteNetworkElement> routeNodeElementsToReturn = new();

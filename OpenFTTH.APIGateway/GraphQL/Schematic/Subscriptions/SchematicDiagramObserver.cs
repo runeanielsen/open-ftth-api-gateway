@@ -87,7 +87,7 @@ namespace OpenFTTH.APIGateway.GraphQL.Schematic.Subscriptions
 
                 if (getDiagramQueryResult.IsFailed)
                 {
-                    _logger.LogError($"Schematic diagram creation for route node element with id: {routeNetworkElementId} failed with message: {getDiagramQueryResult.Errors.First().Message}");
+                    _logger.LogError("Schematic diagram creation for route node element with id: {RouteNetworkElementId} failed with message: {ErrorMessage}", routeNetworkElementId, getDiagramQueryResult.Errors.First().Message);
                     return new Diagram();
                 }
 

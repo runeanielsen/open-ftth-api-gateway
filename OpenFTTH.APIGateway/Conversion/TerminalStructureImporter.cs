@@ -50,7 +50,7 @@ namespace OpenFTTH.APIGateway.Conversion
 
             if (!CheckIfConversionTableExists(_terminalConnectionTable))
             {
-                _logger.LogInformation($"{_terminalConnectionTable} don't exists. Will not import terminal equipments.");
+                _logger.LogInformation("{TerminalConnectionTable} don't exists. Will not import terminal equipments.", _terminalConnectionTable);
                 return;
             }
 

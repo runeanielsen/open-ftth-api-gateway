@@ -165,14 +165,14 @@ namespace OpenFTTH.Schematic.Business.SchematicBuilder
             // Log detailed error information if no segments are parsing by or ending in the route node element we're looking at
             if (spanDiagramInfo.IngoingSegmentId == Guid.Empty && spanDiagramInfo.OutgoingSegmentId == Guid.Empty)
             {
-                _logger.LogError($"Error relating any span segments in structure level: {structure.Level} position: {structure.Position} in span equipment with id: {this._spanEquipment.Id} to route node with id: {_data.RouteNetworkElementId}");
+                _logger.LogError("Error relating any span segments in structure level: {Level} position: {Position} in span equipment with id: {SpanEquipmentId} to route node with id: {RouteNetworkElementId}", structure.Level, structure.Position, this._spanEquipment.Id, _data.RouteNetworkElementId);
 
                 foreach (var spanSegment in structure.SpanSegments)
                 {
                     var spanSegmentFromRouteNodeId = _spanEquipment.NodesOfInterestIds[spanSegment.FromNodeOfInterestIndex];
                     var spanSegmentToRouteNodeId = _spanEquipment.NodesOfInterestIds[spanSegment.ToNodeOfInterestIndex];
 
-                    _logger.LogError($"Potential wrong from or to node id in span segment: {spanSegment.Id} FromRouteNodeId: {spanSegmentFromRouteNodeId} ToRouteNodeId: {spanSegmentToRouteNodeId}");
+                    _logger.LogError("Potential wrong from or to node id in span segment: {SpanSegmentId} FromRouteNodeId: {SpanSegmentFromRouteNodeId} ToRouteNodeId: {SpanSegmentToRouteNodeId}", spanSegment.Id, spanSegmentFromRouteNodeId, spanSegmentToRouteNodeId);
                 }
             }
 

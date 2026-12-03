@@ -123,7 +123,7 @@ namespace OpenFTTH.APIGateway.TestData
 
             if (registerWalkOfInterestCommandResult.IsFailed)
             {
-                _logger.LogInformation("Failed to add conduit: " + externalId + " Error: " + registerWalkOfInterestCommandResult.Errors.First().Message);
+                _logger.LogInformation("Failed to add conduit: {ExternalId} Error: {ErrorMessage}", externalId, registerWalkOfInterestCommandResult.Errors.First().Message);
                 return;
             }
 
@@ -144,7 +144,7 @@ namespace OpenFTTH.APIGateway.TestData
 
             if (placeSpanEquipmentResult.IsFailed)
             {
-                _logger.LogInformation("Failed to add conduit: " + externalId + " Error: " + placeSpanEquipmentResult.Errors.First().Message);
+                _logger.LogInformation("Failed to add conduit: {ExternalId} Error: {ErrorMessage}", externalId, placeSpanEquipmentResult.Errors.First().Message);
                 return;
             }
 
@@ -160,7 +160,7 @@ namespace OpenFTTH.APIGateway.TestData
 
                 if (addStructureResult.IsFailed)
                 {
-                    _logger.LogInformation("Failed to add additional structures to: " + externalId + " Error: " + placeSpanEquipmentResult.Errors.First().Message);
+                    _logger.LogInformation("Failed to add additional structures to: {ExternalId} Error: {ErrorMessage}", externalId, placeSpanEquipmentResult.Errors.First().Message);
                     return;
                 }
             }

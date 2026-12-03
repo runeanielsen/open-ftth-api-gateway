@@ -36,7 +36,7 @@ namespace OpenFTTH.APIGateway.Remote
                     Content = new StringContent(JsonConvert.SerializeObject(queryCommand), Encoding.UTF8, "application/json")
                 };
 
-                _logger.LogDebug($"Sending query request: {queryCommand.GetType().Name} to service: {requestUrl}");
+                _logger.LogDebug("Sending query request: {QueryType} to service: {RequestUrl}", queryCommand.GetType().Name, requestUrl);
 
                 var response = await httpClient.SendAsync(request);
                 response.EnsureSuccessStatusCode();

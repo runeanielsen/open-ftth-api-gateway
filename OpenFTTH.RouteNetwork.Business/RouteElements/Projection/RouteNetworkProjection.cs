@@ -134,7 +134,7 @@ namespace OpenFTTH.RouteNetwork.Business.RouteElements.Projection
                                     break;
 
                                 default:
-                                    _logger.LogWarning($"No handler defined for event: {routeNetworkEvent.GetType().Name}");
+                                    _logger.LogWarning("No handler defined for event: {EventType}", routeNetworkEvent.GetType().Name);
                                     break;
                             }
                         }
@@ -158,7 +158,7 @@ namespace OpenFTTH.RouteNetwork.Business.RouteElements.Projection
             {
                 Guid correlationId = Guid.NewGuid();
 
-                _logger.LogInformation($"Route network event handler is processing split, event command id: {command.CmdId}, correlation id: {correlationId}, invoked by user: {request.UserName}");
+                _logger.LogInformation("Route network event handler is processing split, event command id: {CmdId}, correlation id: {CorrelationId}, invoked by user: {UserName}", command.CmdId, correlationId, request.UserName);
 
                 RouteSegmentAdded? firstAddedSegmentEvent = null;
                 RouteSegmentAdded? secondAddedSegmentEvent = null;
@@ -202,7 +202,7 @@ namespace OpenFTTH.RouteNetwork.Business.RouteElements.Projection
 
                     if (interestRelationsResult.IsFailed)
                     {
-                        _logger.LogError($"Split handler: Failed with error: {interestRelationsResult.Errors.First().Message} trying to get interest related by removed segment with id: {removedSegmentEvent.SegmentId} processing split command: " + JsonConvert.SerializeObject(command));
+                        _logger.LogError("Split handler: Failed with error: {ErrorMessage} trying to get interest related by removed segment with id: {SegmentId} processing split command: {Command}", interestRelationsResult.Errors.First().Message, removedSegmentEvent.SegmentId, JsonConvert.SerializeObject(command));
                         return;
                     }
 
@@ -212,7 +212,7 @@ namespace OpenFTTH.RouteNetwork.Business.RouteElements.Projection
 
                         if (firstAddedSegmentInterestRelationsResult.IsFailed)
                         {
-                            _logger.LogError($"Split handler: Failed with error: {interestRelationsResult.Errors.First().Message} trying to get interest related by added segment with id: {firstAddedSegmentEvent.SegmentId} processing split command: " + JsonConvert.SerializeObject(command));
+                            _logger.LogError("Split handler: Failed with error: {ErrorMessage} trying to get interest related by added segment with id: {SegmentId} processing split command: {Command}", interestRelationsResult.Errors.First().Message, firstAddedSegmentEvent.SegmentId, JsonConvert.SerializeObject(command));
                             return;
                         }
 
@@ -220,19 +220,19 @@ namespace OpenFTTH.RouteNetwork.Business.RouteElements.Projection
 
                         var updateWalkOfInterestCommand = new UpdateWalkOfInterest(Guid.NewGuid(), new UserContext(request.UserName, request.WorkTaskMrid ?? Guid.Empty), interest.Item1.Id, newRouteNetworkElementIdList);
 
-                        _logger.LogInformation($"Route network split handler is invoking {updateWalkOfInterestCommand.GetType().Name} command with id: {updateWalkOfInterestCommand.CmdId}, correlation id: {correlationId}");
+                        _logger.LogInformation("Route network split handler is invoking {CommandType} command with id: {CmdId}, correlation id: {CorrelationId}", updateWalkOfInterestCommand.GetType().Name, updateWalkOfInterestCommand.CmdId, correlationId);
 
                         var updateWalkOfInterestCommandResult = await _commandDispatcher.HandleAsync<UpdateWalkOfInterest, Result<RouteNetworkInterest>>(updateWalkOfInterestCommand).ConfigureAwait(false);
 
                         if (updateWalkOfInterestCommandResult.IsFailed)
                         {
-                            _logger.LogError($"Split handler: Failed error: {updateWalkOfInterestCommandResult.Errors.First().Message} trying to update interest with id: {interest.Item1.Id} processing split command: " + JsonConvert.SerializeObject(command));
+                            _logger.LogError("Split handler: Failed error: {ErrorMessage} trying to update interest with id: {InterestId} processing split command: {Command}", updateWalkOfInterestCommandResult.Errors.First().Message, interest.Item1.Id, JsonConvert.SerializeObject(command));
                         }
                     }
                 }
                 else
                 {
-                    _logger.LogError("Split handler: Can't find needed information in event. Expected two RouteSegmentAdded and one RouteSegmentRemoved event. Split command being processed: " + JsonConvert.SerializeObject(command));
+                    _logger.LogError("Split handler: Can't find needed information in event. Expected two RouteSegmentAdded and one RouteSegmentRemoved event. Split command being processed: {Command}", JsonConvert.SerializeObject(command));
                 }
             }
         }
@@ -273,7 +273,7 @@ namespace OpenFTTH.RouteNetwork.Business.RouteElements.Projection
 
         private void HandleEvent(RouteNodeAdded request, ITransaction transaction)
         {
-            _logger.LogDebug($"Handler got {request.GetType().Name} event seq no: {request.EventSequenceNumber}");
+            _logger.LogDebug("Handler got {EventType} event seq no: {EventSequenceNumber}", request.GetType().Name, request.EventSequenceNumber);
 
             var routeNode = new RouteNode(request.NodeId, request.Geometry)
             {
@@ -289,18 +289,18 @@ namespace OpenFTTH.RouteNetwork.Business.RouteElements.Projection
 
         private void HandleEvent(RouteSegmentAdded request, ITransaction transaction)
         {
-            _logger.LogDebug($"Handler got {request.GetType().Name} event seq no: {request.EventSequenceNumber}");
+            _logger.LogDebug("Handler got {EventType} event seq no: {EventSequenceNumber}", request.GetType().Name, request.EventSequenceNumber);
 
             if (!(_networkState.GetRouteNetworkElement(request.FromNodeId) is RouteNode fromNode))
             {
-                _logger.LogError($"Route network event stream seems to be broken! RouteSegmentAdded event with id: {request.EventId} and segment id: {request.SegmentId} has a FromNodeId: {request.FromNodeId} that don't exists in the current state.");
+                _logger.LogError("Route network event stream seems to be broken! RouteSegmentAdded event with id: {EventId} and segment id: {SegmentId} has a FromNodeId: {FromNodeId} that don't exists in the current state.", request.EventId, request.SegmentId, request.FromNodeId);
                 return;
             }
 
 
             if (!(_networkState.GetRouteNetworkElement(request.ToNodeId) is RouteNode toNode))
             {
-                _logger.LogError($"Route network event stream seems to be broken! RouteSegmentAdded event with id: {request.EventId} and segment id: {request.SegmentId} has a ToNodeId: {request.ToNodeId} that don't exists in the current state.");
+                _logger.LogError("Route network event stream seems to be broken! RouteSegmentAdded event with id: {EventId} and segment id: {SegmentId} has a ToNodeId: {ToNodeId} that don't exists in the current state.", request.EventId, request.SegmentId, request.ToNodeId);
                 return;
             }
 
@@ -318,28 +318,28 @@ namespace OpenFTTH.RouteNetwork.Business.RouteElements.Projection
 
         private void HandleEvent(RouteSegmentMarkedForDeletion request, ITransaction transaction)
         {
-            _logger.LogDebug($"Handler got {request.GetType().Name} event seq no: {request.EventSequenceNumber}");
+            _logger.LogDebug("Handler got {EventType} event seq no: {EventSequenceNumber}", request.GetType().Name, request.EventSequenceNumber);
 
             transaction.Delete(request.SegmentId, ignoreDublicates: true);
         }
 
         private void HandleEvent(RouteSegmentRemoved request, ITransaction transaction)
         {
-            _logger.LogDebug($"Handler got {request.GetType().Name} event seq no: {request.EventSequenceNumber}");
+            _logger.LogDebug("Handler got {EventType} event seq no: {EventSequenceNumber}", request.GetType().Name, request.EventSequenceNumber);
 
             transaction.Delete(request.SegmentId, ignoreDublicates: true);
         }
 
         private void HandleEvent(RouteNodeMarkedForDeletion request, ITransaction transaction)
         {
-            _logger.LogDebug($"Handler got {request.GetType().Name} event seq no: {request.EventSequenceNumber}");
+            _logger.LogDebug("Handler got {EventType} event seq no: {EventSequenceNumber}", request.GetType().Name, request.EventSequenceNumber);
 
             transaction.Delete(request.NodeId, ignoreDublicates: true);
         }
 
         private void HandleEvent(NamingInfoModified request, ITransaction transaction)
         {
-            _logger.LogDebug($"Handler got {request.GetType().Name} event seq no: {request.EventSequenceNumber}");
+            _logger.LogDebug("Handler got {EventType} event seq no: {EventSequenceNumber}", request.GetType().Name, request.EventSequenceNumber);
 
             if (_networkState.GetRouteNetworkElement(request.AggregateId) is IRouteNetworkElement existingRouteNetworkElement)
             {
@@ -348,13 +348,13 @@ namespace OpenFTTH.RouteNetwork.Business.RouteElements.Projection
             }
             else
             {
-                _logger.LogWarning($"Could not lookup existing route network element by id: {request.AggregateId} processing event: {JsonConvert.SerializeObject(request)}");
+                _logger.LogWarning("Could not lookup existing route network element by id: {AggregateId} processing event: {Event}", request.AggregateId, JsonConvert.SerializeObject(request));
             }
         }
 
         private void HandleEvent(LifecycleInfoModified request, ITransaction transaction)
         {
-            _logger.LogDebug($"Handler got {request.GetType().Name} event seq no: {request.EventSequenceNumber}");
+            _logger.LogDebug("Handler got {EventType} event seq no: {EventSequenceNumber}", request.GetType().Name, request.EventSequenceNumber);
 
             if (_networkState.GetRouteNetworkElement(request.AggregateId) is IRouteNetworkElement existingRouteNetworkElement)
             {
@@ -363,13 +363,13 @@ namespace OpenFTTH.RouteNetwork.Business.RouteElements.Projection
             }
             else
             {
-                _logger.LogWarning($"Could not lookup existing route network element by id: {request.AggregateId} processing event: {JsonConvert.SerializeObject(request)}");
+                _logger.LogWarning("Could not lookup existing route network element by id: {AggregateId} processing event: {Event}", request.AggregateId, JsonConvert.SerializeObject(request));
             }
         }
 
         private void HandleEvent(MappingInfoModified request, ITransaction transaction)
         {
-            _logger.LogDebug($"Handler got {request.GetType().Name} event seq no: {request.EventSequenceNumber}");
+            _logger.LogDebug("Handler got {EventType} event seq no: {EventSequenceNumber}", request.GetType().Name, request.EventSequenceNumber);
 
             if (_networkState.GetRouteNetworkElement(request.AggregateId) is IRouteNetworkElement existingRouteNetworkElement)
             {
@@ -378,13 +378,13 @@ namespace OpenFTTH.RouteNetwork.Business.RouteElements.Projection
             }
             else
             {
-                _logger.LogWarning($"Could not lookup existing route network element by id: {request.AggregateId} processing event: {JsonConvert.SerializeObject(request)}");
+                _logger.LogWarning("Could not lookup existing route network element by id: {AggregateId} processing event: {Event}", request.AggregateId, JsonConvert.SerializeObject(request));
             }
         }
 
         private void HandleEvent(SafetyInfoModified request, ITransaction transaction)
         {
-            _logger.LogDebug($"Handler got {request.GetType().Name} event seq no: {request.EventSequenceNumber}");
+            _logger.LogDebug("Handler got {EventType} event seq no: {EventSequenceNumber}", request.GetType().Name, request.EventSequenceNumber);
 
             if (_networkState.GetRouteNetworkElement(request.AggregateId) is IRouteNetworkElement existingRouteNetworkElement)
             {
@@ -393,13 +393,13 @@ namespace OpenFTTH.RouteNetwork.Business.RouteElements.Projection
             }
             else
             {
-                _logger.LogWarning($"Could not lookup existing route network element by id: {request.AggregateId} processing event: {JsonConvert.SerializeObject(request)}");
+                _logger.LogWarning("Could not lookup existing route network element by id: {AggregateId} processing event: {Event}", request.AggregateId, JsonConvert.SerializeObject(request));
             }
         }
 
         private void HandleEvent(RouteNodeInfoModified request, ITransaction transaction)
         {
-            _logger.LogDebug($"Handler got {request.GetType().Name} event seq no: {request.EventSequenceNumber}");
+            _logger.LogDebug("Handler got {EventType} event seq no: {EventSequenceNumber}", request.GetType().Name, request.EventSequenceNumber);
 
             if (_networkState.GetRouteNetworkElement(request.NodeId) is IRouteNode existingRouteNode)
             {
@@ -408,13 +408,13 @@ namespace OpenFTTH.RouteNetwork.Business.RouteElements.Projection
             }
             else
             {
-                _logger.LogWarning($"Could not lookup existing route node by id: {request.NodeId} processing event: {JsonConvert.SerializeObject(request)}");
+                _logger.LogWarning("Could not lookup existing route node by id: {NodeId} processing event: {Event}", request.NodeId, JsonConvert.SerializeObject(request));
             }
         }
 
         private void HandleEvent(RouteSegmentInfoModified request, ITransaction transaction)
         {
-            _logger.LogDebug($"Handler got {request.GetType().Name} event seq no: {request.EventSequenceNumber}");
+            _logger.LogDebug("Handler got {EventType} event seq no: {EventSequenceNumber}", request.GetType().Name, request.EventSequenceNumber);
 
             if (_networkState.GetRouteNetworkElement(request.SegmentId) is IRouteSegment existingRouteSegment)
             {
@@ -423,13 +423,13 @@ namespace OpenFTTH.RouteNetwork.Business.RouteElements.Projection
             }
             else
             {
-                _logger.LogWarning($"Could not lookup existing route segment by id: {request.SegmentId} processing event: {JsonConvert.SerializeObject(request)}");
+                _logger.LogWarning("Could not lookup existing route segment by id: {SegmentId} processing event: {Event}", request.SegmentId, JsonConvert.SerializeObject(request));
             }
         }
 
         private void HandleEvent(RouteNodeGeometryModified request, ITransaction transaction)
         {
-            _logger.LogDebug($"Handler got {request.GetType().Name} event seq no: {request.EventSequenceNumber}");
+            _logger.LogDebug("Handler got {EventType} event seq no: {EventSequenceNumber}", request.GetType().Name, request.EventSequenceNumber);
 
             if (_networkState.GetRouteNetworkElement(request.NodeId) is IRouteNode existingRouteNode)
             {
@@ -438,13 +438,13 @@ namespace OpenFTTH.RouteNetwork.Business.RouteElements.Projection
             }
             else
             {
-                _logger.LogWarning($"Could not lookup existing route node by id: {request.NodeId} processing event: {JsonConvert.SerializeObject(request)}");
+                _logger.LogWarning("Could not lookup existing route node by id: {NodeId} processing event: {Event}", request.NodeId, JsonConvert.SerializeObject(request));
             }
         }
 
         private void HandleEvent(RouteSegmentGeometryModified request, ITransaction transaction)
         {
-            _logger.LogDebug($"Handler got {request.GetType().Name} event seq no: {request.EventSequenceNumber}");
+            _logger.LogDebug("Handler got {EventType} event seq no: {EventSequenceNumber}", request.GetType().Name, request.EventSequenceNumber);
 
             if (_networkState.GetRouteNetworkElement(request.SegmentId) is IRouteSegment existingRouteSegment)
             {
@@ -453,7 +453,7 @@ namespace OpenFTTH.RouteNetwork.Business.RouteElements.Projection
             }
             else
             {
-                _logger.LogWarning($"Could not lookup existing route segment by id: {request.SegmentId} processing event: {JsonConvert.SerializeObject(request)}");
+                _logger.LogWarning("Could not lookup existing route segment by id: {SegmentId} processing event: {Event}", request.SegmentId, JsonConvert.SerializeObject(request));
             }
         }
     }

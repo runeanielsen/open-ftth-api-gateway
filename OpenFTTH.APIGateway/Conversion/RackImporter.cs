@@ -49,7 +49,7 @@ namespace OpenFTTH.APIGateway.Conversion
 
             if (!CheckIfConversionTableExists(_rackTableName))
             {
-                _logger.LogInformation($"{_rackTableName} don't exists. Will not import racks.");
+                _logger.LogInformation("{RackTableName} don't exists. Will not import racks.", _rackTableName);
                 return;
             }
 
@@ -202,10 +202,10 @@ namespace OpenFTTH.APIGateway.Conversion
                     }
                 }
                 else
-                    _logger.LogError($"Error querying equipment details in route node with id: {routeNodeId} " + equipmentQueryResult.Errors.First().Message);
+                    _logger.LogError("Error querying equipment details in route node with id: {RouteNodeId} {ErrorMessage}", routeNodeId, equipmentQueryResult.Errors.First().Message);
             }
             else
-                _logger.LogError($"Error querying interests related to route node with id: {routeNodeId} " + interestQueryResult.Errors.First().Message);
+                _logger.LogError("Error querying interests related to route node with id: {RouteNodeId} {ErrorMessage}", routeNodeId, interestQueryResult.Errors.First().Message);
 
             return result;
         }

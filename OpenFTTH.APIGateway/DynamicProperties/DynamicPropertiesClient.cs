@@ -72,7 +72,7 @@ namespace OpenFTTH.APIGateway.DynamicProperties
                     // Check if underscore is present
                     if (!tablefieldName.Contains("_"))
                     {
-                        _logger.LogWarning($"Invalid field name: '{tablefieldName}' in installation table. Must contain one underscore to seperate section name from field name.");
+                        _logger.LogWarning("Invalid field name: '{FieldName}' in installation table. Must contain one underscore to seperate section name from field name.", tablefieldName);
                         continue;
                     }
 
@@ -96,7 +96,7 @@ namespace OpenFTTH.APIGateway.DynamicProperties
             }
             else
             {
-                _logger.LogWarning($"Cannot find any installation with id: '{equipment_id.ToString()}'");
+                _logger.LogWarning("Cannot find any installation with id: '{EquipmentId}'", equipment_id);
                 return new List<DynamicPropertiesSection> { };
             }
         }

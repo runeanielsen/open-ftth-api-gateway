@@ -50,7 +50,7 @@ namespace OpenFTTH.APIGateway.Conversion
 
             if (!CheckIfConversionTableExists(_terminalEquipmentTableName))
             {
-                _logger.LogInformation($"{_terminalEquipmentTableName} don't exists. Will not import terminal equipments.");
+                _logger.LogInformation("{TerminalEquipmentTableName} don't exists. Will not import terminal equipments.", _terminalEquipmentTableName);
                 return;
             }
 
@@ -263,10 +263,10 @@ namespace OpenFTTH.APIGateway.Conversion
                     }
                 }
                 else
-                    _logger.LogError($"Error querying equipment details in route node with id: {routeNodeId} " + equipmentQueryResult.Errors.First().Message);
+                    _logger.LogError("Error querying equipment details in route node with id: {RouteNodeId} {ErrorMessage}", routeNodeId, equipmentQueryResult.Errors.First().Message);
             }
             else
-                _logger.LogError($"Error querying interests related to route node with id: {routeNodeId} " + interestQueryResult.Errors.First().Message);
+                _logger.LogError("Error querying interests related to route node with id: {RouteNodeId} {ErrorMessage}", routeNodeId, interestQueryResult.Errors.First().Message);
 
             return result;
         }

@@ -103,7 +103,7 @@ namespace OpenFTTH.APIGateway.GraphQL.UtilityNetwork.Subscriptions
 
                 if (connectivityQueryResult.IsFailed)
                 {
-                    _logger.LogError($"Error getting terminal equipment connectivity for equipment with id: {terminalEquipmentOrRackId} Failed with message: {connectivityQueryResult.Errors.First().Message}");
+                    _logger.LogError("Error getting terminal equipment connectivity for equipment with id: {TerminalEquipmentOrRackId} Failed with message: {ErrorMessage}", terminalEquipmentOrRackId, connectivityQueryResult.Errors.First().Message);
                     return null;
                 }
 

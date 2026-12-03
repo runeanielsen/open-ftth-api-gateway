@@ -54,21 +54,21 @@ namespace OpenFTTH.APIGateway.Specifications
 
                 foreach (var fileInDirectory in jsonFiles)
                 {
-                    _logger.LogInformation($"Importing structure specfications from file: " + fileInDirectory);
+                    _logger.LogInformation("Importing structure specfications from file: {FileInDirectory}", fileInDirectory);
 
                     ImportFromFile(fileInDirectory, true);
                 }
 
                 foreach (var fileInDirectory in jsonFiles)
                 {
-                    _logger.LogInformation($"Importing equipment specfications from file: " + fileInDirectory);
+                    _logger.LogInformation("Importing equipment specfications from file: {FileInDirectory}", fileInDirectory);
                     ImportFromFile(fileInDirectory, false);
                 }
 
             }
             else
             {
-                _logger.LogInformation($"Importing specfications from file: " + dictionary);
+                _logger.LogInformation("Importing specfications from file: {FileName}", dictionary);
                 ImportFromFile(dictionary, false);
             }
         }
@@ -174,7 +174,7 @@ namespace OpenFTTH.APIGateway.Specifications
                 {
                     if (!manufacturerSpecByName.ContainsKey(manufacturerSpec.Name.ToLower()))
                     {
-                        _logger.LogInformation($"Creating manufacturer: " + manufacturerSpec.Name);
+                        _logger.LogInformation("Creating manufacturer: {ManufacturerSpecName}", manufacturerSpec.Name);
 
                         try
                         {
@@ -205,7 +205,7 @@ namespace OpenFTTH.APIGateway.Specifications
                 {
                     if (!nodeContainerSpecByName.ContainsKey(nodeContainerSpec.Name.ToLower()))
                     {
-                        _logger.LogInformation($"Creating node container specification: " + nodeContainerSpec.Name);
+                        _logger.LogInformation("Creating node container specification: {NodeContainerSpecName}", nodeContainerSpec.Name);
 
                         try
                         {
@@ -237,7 +237,7 @@ namespace OpenFTTH.APIGateway.Specifications
                 {
                     if (!rackSpecByName.ContainsKey(rackSpec.Name.ToLower()))
                     {
-                        _logger.LogInformation($"Creating rack specification: " + rackSpec.Name);
+                        _logger.LogInformation("Creating rack specification: {RackSpecName}", rackSpec.Name);
 
                         try
                         {
@@ -268,7 +268,7 @@ namespace OpenFTTH.APIGateway.Specifications
                 {
                     if (!terminalStructureSpecByName.ContainsKey(terminalStructureSpec.Name.ToLower()))
                     {
-                        _logger.LogInformation($"Creating terminal structure: " + terminalStructureSpec.Name);
+                        _logger.LogInformation("Creating terminal structure: {TerminalStructureSpecName}", terminalStructureSpec.Name);
 
                         try
                         {
@@ -308,7 +308,7 @@ namespace OpenFTTH.APIGateway.Specifications
                 {
                     if (!spanStructureSpecByRefName.ContainsKey(spanStructureSpec.RefName.ToLower()))
                     {
-                        _logger.LogInformation($"Creating span structure: " + spanStructureSpec.RefName);
+                        _logger.LogInformation("Creating span structure: {SpanStructureSpecRefName}", spanStructureSpec.RefName);
 
                         try
                         {
@@ -369,7 +369,7 @@ namespace OpenFTTH.APIGateway.Specifications
                     {
                         if (!terminalEquipmentSpecByName.ContainsKey(terminalEquipmentSpec.Name.ToLower()))
                         {
-                            _logger.LogInformation($"Creating terminal equipment: " + terminalEquipmentSpec.Name);
+                            _logger.LogInformation("Creating terminal equipment: {TerminalEquipmentSpecName}", terminalEquipmentSpec.Name);
                             try
                             {
 
@@ -403,7 +403,7 @@ namespace OpenFTTH.APIGateway.Specifications
                         }
                         else
                         {
-                            _logger.LogInformation($"Terminal equipment already exists: " + terminalEquipmentSpec.Name);
+                            _logger.LogInformation("Terminal equipment already exists: {TerminalEquipmentSpecName}", terminalEquipmentSpec.Name);
                         }
                     }
                 }
@@ -415,7 +415,7 @@ namespace OpenFTTH.APIGateway.Specifications
                     {
                         if (!spanEquipmentSpecByName.ContainsKey(spanEquipmentSpec.Name.ToLower()))
                         {
-                            _logger.LogInformation($"Creating span equipment: " + spanEquipmentSpec.Name);
+                            _logger.LogInformation("Creating span equipment: {SpanEquipmentSpecName}", spanEquipmentSpec.Name);
 
                             try
                             {
@@ -444,7 +444,7 @@ namespace OpenFTTH.APIGateway.Specifications
                         }
                         else
                         {
-                            _logger.LogInformation($"Span equipment already exists: " + spanEquipmentSpec.Name);
+                            _logger.LogInformation("Span equipment already exists: {SpanEquipmentSpecName}", spanEquipmentSpec.Name);
                         }
                     }
                 }

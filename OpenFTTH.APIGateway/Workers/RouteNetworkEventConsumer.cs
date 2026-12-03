@@ -71,7 +71,7 @@ namespace OpenFTTH.APIGateway.Workers
 
                 await _eventStore.DehydrateProjectionsAsync(stoppingToken).ConfigureAwait(false);
 
-                _logger.LogInformation($"{inMemRouteNetworkState.NumberOfObjectsLoaded} route network objects loaded.");
+                _logger.LogInformation("{NumberOfObjectsLoaded} route network objects loaded.", inMemRouteNetworkState.NumberOfObjectsLoaded);
                 _logger.LogInformation("Finish dehydrating in-memory projections.");
                 inMemRouteNetworkState.FinishLoadMode();
 
@@ -105,7 +105,7 @@ namespace OpenFTTH.APIGateway.Workers
                         if (eventsProcessed > 0)
                         {
                             _logger.LogDebug(
-                                $"Processed {eventsProcessed} new external events.");
+                                "Processed {EventsProcessed} new external events.", eventsProcessed);
                         }
                     }
                     catch (PostgresException ex)
@@ -123,7 +123,7 @@ namespace OpenFTTH.APIGateway.Workers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, ex.Message);
+                _logger.LogError(ex, "Route network event consumer failed.");
                 throw;
             }
         }
@@ -137,7 +137,7 @@ namespace OpenFTTH.APIGateway.Workers
         private void LogMenUsage()
         {
             var currentProcess = Process.GetCurrentProcess();
-            _logger.LogInformation($"Memory usage current process id: {currentProcess.Id} {currentProcess.WorkingSet64 / 1024.0 / 1024.0 / 1024.0} GB");
+            _logger.LogInformation("Memory usage current process id: {ProcessId} {MemoryUsageGB} GB", currentProcess.Id, currentProcess.WorkingSet64 / 1024.0 / 1024.0 / 1024.0);
         }
     }
 }

@@ -185,7 +185,7 @@ namespace OpenFTTH.APIGateway.GraphQL.Addresses.Queries
             var firstCoord = await GetNodeCoordinates(firstNodeInSegment, queryDispatcher);
             var lastCoord = await GetNodeCoordinates(lastNodeInSpanSegment, queryDispatcher);
 
-            _logger.LogDebug($"Address search info: Get coordinate of span segment: {spanSegmentId} in span equipment: {equipmentQueryResult.Value.SpanEquipment.First().Name} {equipmentQueryResult.Value.SpanEquipment.First().Id} Route node id: {lastNodeInSpanSegment} successfully returned: first: x={firstCoord.Item1} y={firstCoord.Item2} end: x={lastCoord.Item1} y={lastCoord.Item2}.");
+            _logger.LogDebug("Address search info: Get coordinate of span segment: {SpanSegmentId} in span equipment: {SpanEquipmentName} {SpanEquipmentId} Route node id: {LastNodeInSpanSegment} successfully returned: first: x={FirstX} y={FirstY} end: x={LastX} y={LastY}.", spanSegmentId, equipmentQueryResult.Value.SpanEquipment.First().Name, equipmentQueryResult.Value.SpanEquipment.First().Id, lastNodeInSpanSegment, firstCoord.Item1, firstCoord.Item2, lastCoord.Item1, lastCoord.Item2);
 
             return (firstCoord, lastCoord);
         }

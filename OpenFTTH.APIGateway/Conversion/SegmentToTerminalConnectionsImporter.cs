@@ -42,7 +42,7 @@ namespace OpenFTTH.APIGateway.Conversion
 
             if (!CheckIfConversionTableExists(_segmentToTerminalConnectionsTableName))
             {
-                _logger.LogInformation($"{_segmentToTerminalConnectionsTableName} don't exists. Will not import span to terminal connections.");
+                _logger.LogInformation("{SegmentToTerminalConnectionsTableName} don't exists. Will not import span to terminal connections.", _segmentToTerminalConnectionsTableName);
                 return;
             }
 
