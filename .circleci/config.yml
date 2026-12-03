@@ -11,7 +11,7 @@ executors:
     environment:
       IMAGE_NAME: daxgrid/api-gateway
     docker:
-      - image: circleci/buildpack-deps:stretch
+      - image: cimg/base:current
         auth:
           username: $DOCKER_LOGIN
           password: $DOCKER_ACCESSTOKEN
