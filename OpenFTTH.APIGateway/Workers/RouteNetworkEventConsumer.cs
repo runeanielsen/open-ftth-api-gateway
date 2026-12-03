@@ -25,6 +25,7 @@ namespace OpenFTTH.APIGateway.Workers
         private readonly IToposTypedEventObservable<RouteNetworkEditOperationOccuredEvent> _eventDispatcher;
         private readonly IRouteNetworkState _routeNetworkState;
         private readonly GeoDatabaseSetting _geoDatabaseSetting;
+        private readonly EventStoreDatabaseSetting _eventStoreDatabaseSetting;
         private readonly ICommandDispatcher _commandDispatcher;
         private readonly IQueryDispatcher _queryDispatcher;
 
@@ -32,6 +33,7 @@ namespace OpenFTTH.APIGateway.Workers
             ILoggerFactory loggerFactory,
             IEventStore eventStore,
             IOptions<GeoDatabaseSetting> geoDatabaseSetting,
+            IOptions<EventStoreDatabaseSetting> eventStoreDatabaseSetting,
             IToposTypedEventObservable<RouteNetworkEditOperationOccuredEvent> eventDispatcher,
             IRouteNetworkState routeNetworkState,
             ICommandDispatcher commandDispatcher,
@@ -41,6 +43,7 @@ namespace OpenFTTH.APIGateway.Workers
             _logger = _loggerFactory.CreateLogger<RouteNetworkEventConsumer>();
             _eventStore = eventStore;
             _geoDatabaseSetting = geoDatabaseSetting.Value;
+            _eventStoreDatabaseSetting = eventStoreDatabaseSetting.Value;
 
             _commandDispatcher = commandDispatcher;
             _queryDispatcher = queryDispatcher;
@@ -60,7 +63,7 @@ namespace OpenFTTH.APIGateway.Workers
 
                 var inMemRouteNetworkState = (InMemRouteNetworkState)_routeNetworkState;
 
-                _logger.LogInformation($"Event store host: {_geoDatabaseSetting.Host}");
+                _logger.LogInformation("Event store host: {Host}", _eventStoreDatabaseSetting.Host);
 
 
                 // Dehydrate projections
