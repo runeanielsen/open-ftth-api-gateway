@@ -123,7 +123,7 @@ namespace OpenFTTH.APIGateway.GraphQL.UtilityNetwork.Subscriptions
 
         public void OnError(Exception error)
         {
-            _logger.LogError("{Exception}", error);
+            _logger.LogError(error, "Error received from the equipment updated event stream.");
         }
 
         private class ObserverSubject

@@ -55,7 +55,7 @@ namespace OpenFTTH.APIGateway.GraphQL.Schematic.Subscriptions
 
         public void OnError(Exception error)
         {
-            _logger.LogError("{Exception}", error);
+            _logger.LogError(error, "Error received from the equipment updated event stream.");
         }
 
         void IObserver<RouteNetworkElementContainedEquipmentUpdated>.OnNext(RouteNetworkElementContainedEquipmentUpdated @event)
