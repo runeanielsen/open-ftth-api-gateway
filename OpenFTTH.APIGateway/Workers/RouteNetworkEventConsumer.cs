@@ -76,7 +76,7 @@ namespace OpenFTTH.APIGateway.Workers
                 LogMenUsage();
 
                 // We are now ready to serve the public
-                File.Create("/tmp/healthy");
+                File.Create("/tmp/healthy").Dispose();
                 _logger.LogInformation("Healhty file written writen to tmp.");
 
                 // Start conversion
