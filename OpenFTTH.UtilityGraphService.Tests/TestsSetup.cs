@@ -1,6 +1,6 @@
 using OpenFTTH.EventSourcing;
 using Xunit;
-using Xunit.Extensions.Ordering;
+using OpenFTTH.TestOrdering;
 
 // This class is made as a place to run before all other ordered tests.
 namespace OpenFTTH.UtilityGraphService.Tests

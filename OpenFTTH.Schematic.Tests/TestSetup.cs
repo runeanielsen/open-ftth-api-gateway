@@ -1,6 +1,6 @@
 using OpenFTTH.EventSourcing;
 using Xunit;
-using Xunit.Extensions.Ordering;
+using OpenFTTH.TestOrdering;
 
 namespace OpenFTTH.Schematic.Tests
 {

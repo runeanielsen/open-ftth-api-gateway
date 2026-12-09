@@ -11,7 +11,7 @@ using OpenFTTH.UtilityGraphService.Tests.TestData;
 using System;
 using System.Threading.Tasks;
 using Xunit;
-using Xunit.Extensions.Ordering;
+using OpenFTTH.TestOrdering;
 
 namespace OpenFTTH.UtilityGraphService.Tests.TerminalEquipmentConnectivityView
 {

@@ -3,7 +3,7 @@ using OpenFTTH.CQRS;
 using OpenFTTH.EventSourcing;
 using OpenFTTH.TestData;
 using Xunit;
-using Xunit.Extensions.Ordering;
+using OpenFTTH.TestOrdering;
 
 #nullable disable
 

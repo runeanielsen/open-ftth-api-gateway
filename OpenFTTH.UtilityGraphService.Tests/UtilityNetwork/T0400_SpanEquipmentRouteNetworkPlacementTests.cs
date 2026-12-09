@@ -14,7 +14,7 @@ using System.Linq;
 using OpenFTTH.Events.UtilityNetwork;
 using OpenFTTH.RouteNetwork.API.Commands;
 using OpenFTTH.TestData;
-using Xunit.Extensions.Ordering;
+using OpenFTTH.TestOrdering;
 using System.Threading.Tasks;
 
 namespace OpenFTTH.UtilityGraphService.Tests.UtilityNetwork

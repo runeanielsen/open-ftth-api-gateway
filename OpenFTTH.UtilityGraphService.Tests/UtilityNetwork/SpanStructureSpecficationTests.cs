@@ -9,7 +9,7 @@ using OpenFTTH.UtilityGraphService.API.Queries;
 using System;
 using System.Threading.Tasks;
 using Xunit;
-using Xunit.Extensions.Ordering;
+using OpenFTTH.TestOrdering;
 
 namespace OpenFTTH.UtilityGraphService.Tests.UtilityNetwork
 {

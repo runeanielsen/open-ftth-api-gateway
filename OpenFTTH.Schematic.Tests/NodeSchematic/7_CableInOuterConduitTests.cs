@@ -12,7 +12,7 @@ using OpenFTTH.UtilityGraphService.Business.Graph;
 using System;
 using System.Linq;
 using Xunit;
-using Xunit.Extensions.Ordering;
+using OpenFTTH.TestOrdering;
 using System.Threading.Tasks;
 
 namespace OpenFTTH.Schematic.Tests.NodeSchematic
