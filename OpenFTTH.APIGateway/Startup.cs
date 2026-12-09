@@ -155,8 +155,8 @@ namespace OpenFTTH.APIGateway
                 outageServceSettings =>
                 Configuration.GetSection("OutageService").Bind(outageServceSettings));
 
-            // Web stuff
-            services.AddRazorPages();
+            services.AddControllers();
+
             // CORS
             services.AddCors(options =>
             {
