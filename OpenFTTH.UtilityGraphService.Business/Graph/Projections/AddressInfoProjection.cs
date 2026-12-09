@@ -95,7 +95,7 @@ namespace OpenFTTH.UtilityGraphService.Business.Graph.Projections
                             NorthCoordinate = @event.NorthCoordinate,
                             HouseNumber = @event.HouseNumber,
                             TownName = @event.TownName,
-                            PostDistrictCode = @event.RoadCode,
+                            PostCodeId = @event.PostCodeId,
                             MunicipalCode = @event.MunicipalCode,
                             RoadCode = @event.RoadCode,
                             RoadId = @event.RoadId
