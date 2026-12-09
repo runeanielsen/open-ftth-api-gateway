@@ -209,6 +209,10 @@ namespace OpenFTTH.UtilityGraphService.Business.Graph.Projections
                     _roadById.TryRemove(@event.Id, out var _);
                     break;
 
+                case (RoadStatusChanged @event):
+                    _roadById[@event.Id].Status = @event.Status;
+                    break;
+
                 case (RoadExternalIdChanged @event):
                     _roadById[@event.Id].ExternalId = @event.ExternalId;
                     break;
