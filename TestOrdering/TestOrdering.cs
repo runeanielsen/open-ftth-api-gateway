@@ -3,20 +3,20 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Xunit;
-using Xunit.Abstractions;
+using System.Reflection;
 using Xunit.Sdk;
+using Xunit.v3;
 
-// Shared between test projects as a linked file, so the orderers are compiled
-// into each test assembly. Reference them from AssemblyInfo.cs using the test
-// project's own assembly name, e.g.:
-// [assembly: TestCaseOrderer("OpenFTTH.TestOrdering.TestCaseOrderer", "My.Tests")]
-// [assembly: TestCollectionOrderer("OpenFTTH.TestOrdering.CollectionOrderer", "My.Tests")]
+// Shared between test projects as a linked file. Register it in AssemblyInfo.cs:
+// [assembly: CollectionBehavior(CollectionBehavior.CollectionPerAssembly, DisableTestParallelization = true)]
+// [assembly: TestClassOrderer(typeof(OpenFTTH.TestOrdering.TestClassOrderer))]
+// [assembly: TestMethodOrderer(typeof(OpenFTTH.TestOrdering.TestMethodOrderer))]
+// All test classes then share one collection, so the class orderer controls the order across the assembly.
 namespace OpenFTTH.TestOrdering
 {
     /// <summary>
     /// Tests run in ascending order. Unattributed classes and methods get order 0.
-    /// Ties keep the order xunit discovered them in.
+    /// Ties are broken by name, so the order is the same on every run.
     /// </summary>
     [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method, AllowMultiple = false)]
     public sealed class OrderAttribute : Attribute
@@ -27,45 +27,42 @@ namespace OpenFTTH.TestOrdering
     }
 
     /// <summary>
-    /// Orders test methods within a test class by their <see cref="OrderAttribute"/>.
+    /// Orders test classes by their <see cref="OrderAttribute"/>.
     /// </summary>
-    public class TestCaseOrderer : ITestCaseOrderer
+    public class TestClassOrderer : ITestClassOrderer
     {
-        public IEnumerable<TTestCase> OrderTestCases<TTestCase>(IEnumerable<TTestCase> testCases)
-            where TTestCase : ITestCase
+        public IReadOnlyCollection<TTestClass> OrderTestClasses<TTestClass>(IReadOnlyCollection<TTestClass> testClasses)
+            where TTestClass : notnull, ITestClass
         {
-            return testCases.OrderBy(tc => Ordering.GetOrder(tc.TestMethod.Method.GetCustomAttributes(typeof(OrderAttribute))));
+            return testClasses
+                .OrderBy(tc => GetOrder(tc))
+                .ThenBy(tc => tc.TestClassName, StringComparer.Ordinal)
+                .ToList();
         }
+
+        private static int GetOrder(ITestClass testClass) =>
+            testClass is IXunitTestClass xunitTestClass
+                ? xunitTestClass.Class.GetCustomAttribute<OrderAttribute>()?.Order ?? 0
+                : 0;
     }
 
     /// <summary>
-    /// Orders test collections by the <see cref="OrderAttribute"/> on the collection definition,
-    /// or on the test class when the class is its own (default) collection.
+    /// Orders test methods within a test class by their <see cref="OrderAttribute"/>.
     /// </summary>
-    public class CollectionOrderer : ITestCollectionOrderer
+    public class TestMethodOrderer : ITestMethodOrderer
     {
-        public IEnumerable<ITestCollection> OrderTestCollections(IEnumerable<ITestCollection> testCollections)
+        public IReadOnlyCollection<TTestMethod> OrderTestMethods<TTestMethod>(IReadOnlyCollection<TTestMethod> testMethods)
+            where TTestMethod : notnull, ITestMethod
         {
-            return testCollections.OrderBy(GetOrder);
+            return testMethods
+                .OrderBy(tm => GetOrder(tm))
+                .ThenBy(tm => tm.MethodName, StringComparer.Ordinal)
+                .ToList();
         }
 
-        private static int GetOrder(ITestCollection collection)
-        {
-            // Default collections are named "Test collection for <full class name>".
-            var type = collection.CollectionDefinition
-                ?? collection.TestAssembly.Assembly.GetType(
-                    collection.DisplayName.Substring(collection.DisplayName.LastIndexOf(' ') + 1));
-
-            return type is null ? 0 : Ordering.GetOrder(type.GetCustomAttributes(typeof(OrderAttribute)));
-        }
-    }
-
-    internal static class Ordering
-    {
-        public static int GetOrder(IEnumerable<IAttributeInfo> attributes)
-        {
-            var attribute = attributes.FirstOrDefault();
-            return attribute is null ? 0 : attribute.GetNamedArgument<int>(nameof(OrderAttribute.Order));
-        }
+        private static int GetOrder(ITestMethod testMethod) =>
+            testMethod is IXunitTestMethod xunitTestMethod
+                ? xunitTestMethod.Method.GetCustomAttribute<OrderAttribute>()?.Order ?? 0
+                : 0;
     }
 }

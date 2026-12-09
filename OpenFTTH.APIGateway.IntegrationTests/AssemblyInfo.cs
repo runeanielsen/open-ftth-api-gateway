@@ -1,7 +1,8 @@
 ﻿using Xunit;
 //Optional
-[assembly: CollectionBehavior(DisableTestParallelization = true)]
+[assembly: CollectionBehavior(CollectionBehavior.CollectionPerAssembly)]
+[assembly: Xunit.v3.Parallelization(Mode = Xunit.Sdk.ParallelMode.None)]
 //Optional
-[assembly: TestCaseOrderer("OpenFTTH.TestOrdering.TestCaseOrderer", "OpenFTTH.APIGateway.IntegrationTests")]
+[assembly: TestClassOrderer(typeof(OpenFTTH.TestOrdering.TestClassOrderer))]
 //Optional
-[assembly: TestCollectionOrderer("OpenFTTH.TestOrdering.CollectionOrderer", "OpenFTTH.APIGateway.IntegrationTests")]
+[assembly: TestMethodOrderer(typeof(OpenFTTH.TestOrdering.TestMethodOrderer))]
