@@ -17,7 +17,7 @@ executors:
           password: $DOCKER_ACCESSTOKEN
 
 jobs:
-  build-app:
+  build-and-test-app:
     executor: dotnet-core-sdk
     steps:
       - checkout
@@ -26,15 +26,10 @@ jobs:
           command: dotnet restore
       - run:
           name: Build
-          command: dotnet build -c Release
-
-  test-app:
-    executor: dotnet-core-sdk
-    steps:
-      - checkout
+          command: dotnet build -c Release --no-restore
       - run:
           name: Test
-          command: dotnet test
+          command: dotnet test -c Release --no-build
 
   build-docker-image:
     executor: docker-publisher
@@ -75,18 +70,15 @@ jobs:
 workflows:
   build-test-upload_image:
     jobs:
-      - build-app:
-          context: docker
-          filters:
-            tags:
-              only: /.*/
-      - test-app:
+      - build-and-test-app:
           context: docker
           filters:
             tags:
               only: /.*/
       - build-docker-image:
           context: docker
+          requires:
+           - build-and-test-app
           filters:
             tags:
               only: /.*/
