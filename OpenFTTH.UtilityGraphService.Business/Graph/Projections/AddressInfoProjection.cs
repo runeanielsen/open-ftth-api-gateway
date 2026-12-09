@@ -271,7 +271,7 @@ namespace OpenFTTH.UtilityGraphService.Business.Graph.Projections
     {
         public RoadRecord(Guid id)
         {
-            Id = Id;
+            Id = id;
         }
 
         public Guid Id { get; init; }
