@@ -8,6 +8,7 @@ using OpenFTTH.Schematic.API.Queries;
 using System;
 using System.Collections.Concurrent;
 using System.Linq;
+using System.Reactive.Disposables;
 using System.Reactive.Linq;
 using System.Reactive.Subjects;
 
@@ -19,6 +20,8 @@ namespace OpenFTTH.APIGateway.GraphQL.Schematic.Subscriptions
         private readonly ITypedEventObservable<RouteNetworkElementContainedEquipmentUpdated> _typedEventObservable;
         private readonly IQueryDispatcher _queryDispatcher;
         private readonly ConcurrentDictionary<Guid, Subject<Diagram>> _observableByRouteNetworkElementId = new();
+        // Guards adding and removing subjects, so a new subscriber never ends up on a subject that is being removed.
+        private readonly object _subscriptionLock = new();
 
         public SchematicDiagramObserver(
             ILogger<SchematicDiagramObserver> logger,
@@ -33,19 +36,56 @@ namespace OpenFTTH.APIGateway.GraphQL.Schematic.Subscriptions
 
         public IObservable<Diagram> WhenDiagramNeedsUpdate(Guid routeNetworkElementId)
         {
-            return GetObservable(routeNetworkElementId).AsObservable();
+            return Observable.Create<Diagram>(observer =>
+            {
+                IDisposable subscription;
+                lock (_subscriptionLock)
+                {
+                    var subject = _observableByRouteNetworkElementId.GetOrAdd(routeNetworkElementId, _ => new Subject<Diagram>());
+                    subscription = subject.Subscribe(observer);
+                }
+
+                return Disposable.Create(() => Unsubscribe(routeNetworkElementId, subscription));
+            });
         }
 
-        private Subject<Diagram> GetObservable(Guid routeNetworkElementId)
+        private void Unsubscribe(Guid routeNetworkElementId, IDisposable subscription)
         {
-            return _observableByRouteNetworkElementId.GetOrAdd(routeNetworkElementId, new Subject<Diagram>());
+            lock (_subscriptionLock)
+            {
+                subscription.Dispose();
+
+                // Remove the subject when the last subscriber is gone, so we stop building diagrams nobody listens to.
+                // The subject is not disposed, since a diagram build in progress might still call OnNext on it.
+                if (_observableByRouteNetworkElementId.TryGetValue(routeNetworkElementId, out var subject) && !subject.HasObservers)
+                {
+                    _observableByRouteNetworkElementId.TryRemove(routeNetworkElementId, out _);
+                }
+            }
         }
 
         public void Ping(Guid routeNetworkElementId)
         {
+            if (HasSubscribers(routeNetworkElementId))
+            {
+                PublishDiagram(routeNetworkElementId);
+            }
+        }
+
+        private bool HasSubscribers(Guid routeNetworkElementId)
+        {
+            return _observableByRouteNetworkElementId.TryGetValue(routeNetworkElementId, out var observable) && observable.HasObservers;
+        }
+
+        private void PublishDiagram(Guid routeNetworkElementId)
+        {
+            var diagram = GetDiagram(routeNetworkElementId);
+
+            // The subject is looked up after the diagram is built, because it might have been replaced while building,
+            // if the last subscriber left and a new one subscribed in the meantime.
             if (_observableByRouteNetworkElementId.TryGetValue(routeNetworkElementId, out var observable))
             {
-                observable.OnNext(GetDiagram(routeNetworkElementId));
+                observable.OnNext(diagram);
             }
         }
 
@@ -62,7 +102,7 @@ namespace OpenFTTH.APIGateway.GraphQL.Schematic.Subscriptions
         {
             foreach (var routeNetworkElementId in @event.AffectedRouteNetworkElementIds)
             {
-                if (_observableByRouteNetworkElementId.TryGetValue(routeNetworkElementId, out var observable))
+                if (HasSubscribers(routeNetworkElementId))
                 {
                     // Don't update schematic diagram in case of fiber connectivity changes
                     if (@event.Category != null && @event.Category.StartsWith("FiberConnectivity"))
@@ -72,7 +112,7 @@ namespace OpenFTTH.APIGateway.GraphQL.Schematic.Subscriptions
                     if (@event.Category != null && @event.Category.StartsWith("EquipmentStructureModification"))
                         continue;
 
-                    observable.OnNext(GetDiagram(routeNetworkElementId));
+                    PublishDiagram(routeNetworkElementId);
                 }
             }
         }
