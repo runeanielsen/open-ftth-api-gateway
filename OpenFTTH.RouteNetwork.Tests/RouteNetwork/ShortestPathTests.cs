@@ -136,6 +136,95 @@ namespace OpenFTTH.RouteNetwork.Tests
         }
 
         [Fact]
+        public async Task ShortestPathBetweenSegmentsS13AndS9()
+        {
+            var shortestPathQuery = new ShortestPathBetweenRouteSegments(TestRouteNetwork.S13, TestRouteNetwork.S9);
+
+            // Act
+            var shortestPathResult = await _queryDispatcher.HandleAsync<ShortestPathBetweenRouteSegments, Result<ShortestPathBetweenRouteSegmentsResult>>(shortestPathQuery);
+
+            // Assert
+            shortestPathResult.IsSuccess.Should().BeTrue();
+
+            shortestPathResult.Value.RouteSegmentElementIds.Should().Equal(
+                TestRouteNetwork.S13,
+                TestRouteNetwork.S5,
+                TestRouteNetwork.S6,
+                TestRouteNetwork.S9);
+
+            shortestPathResult.Value.RouteNetworkElementIds.Should().Equal(
+                TestRouteNetwork.HH_10,
+                TestRouteNetwork.S13,
+                TestRouteNetwork.CC_1,
+                TestRouteNetwork.S5,
+                TestRouteNetwork.SP_1,
+                TestRouteNetwork.S6,
+                TestRouteNetwork.J_1,
+                TestRouteNetwork.S9,
+                TestRouteNetwork.J_2);
+        }
+
+        [Fact]
+        public async Task ShortestPathBetweenSegmentsS9AndS13()
+        {
+            var shortestPathQuery = new ShortestPathBetweenRouteSegments(TestRouteNetwork.S9, TestRouteNetwork.S13);
+
+            // Act
+            var shortestPathResult = await _queryDispatcher.HandleAsync<ShortestPathBetweenRouteSegments, Result<ShortestPathBetweenRouteSegmentsResult>>(shortestPathQuery);
+
+            // Assert
+            shortestPathResult.IsSuccess.Should().BeTrue();
+
+            shortestPathResult.Value.RouteNetworkElementIds.Should().Equal(
+                TestRouteNetwork.J_2,
+                TestRouteNetwork.S9,
+                TestRouteNetwork.J_1,
+                TestRouteNetwork.S6,
+                TestRouteNetwork.SP_1,
+                TestRouteNetwork.S5,
+                TestRouteNetwork.CC_1,
+                TestRouteNetwork.S13,
+                TestRouteNetwork.HH_10);
+        }
+
+        [Fact]
+        public async Task ShortestPathBetweenAdjacentSegmentsS5AndS6()
+        {
+            var shortestPathQuery = new ShortestPathBetweenRouteSegments(TestRouteNetwork.S5, TestRouteNetwork.S6);
+
+            // Act
+            var shortestPathResult = await _queryDispatcher.HandleAsync<ShortestPathBetweenRouteSegments, Result<ShortestPathBetweenRouteSegmentsResult>>(shortestPathQuery);
+
+            // Assert
+            shortestPathResult.IsSuccess.Should().BeTrue();
+
+            shortestPathResult.Value.RouteSegmentElementIds.Should().Equal(TestRouteNetwork.S5, TestRouteNetwork.S6);
+
+            shortestPathResult.Value.RouteNetworkElementIds.Should().Equal(
+                TestRouteNetwork.CC_1,
+                TestRouteNetwork.S5,
+                TestRouteNetwork.SP_1,
+                TestRouteNetwork.S6,
+                TestRouteNetwork.J_1);
+        }
+
+        [Fact]
+        public async Task ShortestPathBetweenSameSegment()
+        {
+            var shortestPathQuery = new ShortestPathBetweenRouteSegments(TestRouteNetwork.S5, TestRouteNetwork.S5);
+
+            // Act
+            var shortestPathResult = await _queryDispatcher.HandleAsync<ShortestPathBetweenRouteSegments, Result<ShortestPathBetweenRouteSegmentsResult>>(shortestPathQuery);
+
+            // Assert
+            shortestPathResult.IsSuccess.Should().BeTrue();
+
+            shortestPathResult.Value.RouteSegmentElementIds.Should().Equal(TestRouteNetwork.S5);
+            shortestPathResult.Value.RouteNetworkElementIds.Should().HaveCount(3);
+            shortestPathResult.Value.RouteNetworkElementIds[1].Should().Be(TestRouteNetwork.S5);
+        }
+
+        [Fact]
         public async Task ShortestPathBetweenJ1AndJ1()
         {
             var shortestPathQuery = new ShortestPathBetweenRouteNodes(TestRouteNetwork.J_1, TestRouteNetwork.J_1);

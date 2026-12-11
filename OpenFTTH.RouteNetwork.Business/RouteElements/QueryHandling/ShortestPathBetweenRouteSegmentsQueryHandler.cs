@@ -16,9 +16,6 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Threading.Tasks;
-using Roy_T.AStar.Graphs;
-using Roy_T.AStar.Primitives;
-using Roy_T.AStar.Paths;
 
 namespace OpenFTTH.RouteNetwork.Business.RouteElements.QueryHandlers
 {
@@ -45,9 +42,6 @@ namespace OpenFTTH.RouteNetwork.Business.RouteElements.QueryHandlers
 
         public Task<Result<ShortestPathBetweenRouteSegmentsResult>> HandleAsync(ShortestPathBetweenRouteSegments query)
         {
-            Stopwatch sw = new();
-            sw.Start();
-
             var latestVersion = _routeNetworkState.GetLatestCommitedVersion();
 
             var sourceSegment = _routeNetworkState.GetRouteNetworkElement(query.SourceRouteSegmentId) as RouteSegment;
@@ -58,13 +52,10 @@ namespace OpenFTTH.RouteNetwork.Business.RouteElements.QueryHandlers
                  );
             }
 
-            var sourceSegmentNeighborElements = sourceSegment.NeighborElements(latestVersion);
-            var sourceNode = sourceSegmentNeighborElements.First() as RouteNode;
-
-            if (sourceNode == null)
+            if (sourceSegment.InV(latestVersion) is not RouteNode sourceFromNode || sourceSegment.OutV(latestVersion) is not RouteNode sourceToNode)
             {
                 return Task.FromResult(
-                     Result.Fail<ShortestPathBetweenRouteSegmentsResult>(new FindNearestRouteSegmentsError(FindNearestRouteSegmentsErrorCodes.INVALID_QUERY_ARGUMENT_ERROR_LOOKING_UP_SPECIFIED_ROUTE_NETWORK_ELEMENT_BY_ID, $"Error looking up route network node with id: {sourceNode.Id}"))
+                     Result.Fail<ShortestPathBetweenRouteSegmentsResult>(new FindNearestRouteSegmentsError(FindNearestRouteSegmentsErrorCodes.INVALID_QUERY_ARGUMENT_ERROR_LOOKING_UP_SPECIFIED_ROUTE_NETWORK_ELEMENT_BY_ID, $"Error looking up route network nodes of segment with id: {sourceSegment.Id}"))
                  );
             }
 
@@ -76,290 +67,139 @@ namespace OpenFTTH.RouteNetwork.Business.RouteElements.QueryHandlers
                  );
             }
 
-            var destSegmentNeighborElements = destSegment.NeighborElements(latestVersion);
-            var destNode = destSegmentNeighborElements.Last() as RouteNode;
-
-            if (destNode == null)
+            if (destSegment.InV(latestVersion) is not RouteNode destFromNode || destSegment.OutV(latestVersion) is not RouteNode destToNode)
             {
                 return Task.FromResult(
-                     Result.Fail<ShortestPathBetweenRouteSegmentsResult>(new FindNearestRouteSegmentsError(FindNearestRouteSegmentsErrorCodes.INVALID_QUERY_ARGUMENT_ERROR_LOOKING_UP_SPECIFIED_ROUTE_NETWORK_ELEMENT_BY_ID, $"Error looking up route network node with id: {destNode.Id}"))
+                     Result.Fail<ShortestPathBetweenRouteSegmentsResult>(new FindNearestRouteSegmentsError(FindNearestRouteSegmentsErrorCodes.INVALID_QUERY_ARGUMENT_ERROR_LOOKING_UP_SPECIFIED_ROUTE_NETWORK_ELEMENT_BY_ID, $"Error looking up route network nodes of segment with id: {destSegment.Id}"))
                  );
             }
 
-            // If nodes are shared they're next to each other so no reason to do a trace.
-            if (sourceSegmentNeighborElements.Select(x => x.Id).ToHashSet().Overlaps(destSegmentNeighborElements.Select(x => x.Id)))
+            if (sourceSegment.Id == destSegment.Id)
             {
                 return Task.FromResult(
                     Result.Ok<ShortestPathBetweenRouteSegmentsResult>(
-                        new ShortestPathBetweenRouteSegmentsResult(new List<Guid> { sourceNode.Id, sourceSegment.Id, destSegment.Id, destNode.Id }, new List<Guid> { sourceSegment.Id, destSegment.Id }, 0)
+                        new ShortestPathBetweenRouteSegmentsResult(new List<Guid> { sourceFromNode.Id, sourceSegment.Id, sourceToNode.Id }, new List<Guid> { sourceSegment.Id }, 0)
                     )
                 );
             }
 
-            double expandPercent = 20;
+            var result = AStarShortestPath(sourceSegment, sourceFromNode, sourceToNode, destSegment, destFromNode, destToNode, latestVersion);
 
-            for (int i = 0; i < 10; i++)
+            if (result == null)
             {
-                var result = AStartShortestPath(sourceNode.Id, destNode.Id, expandPercent);
-
-                if (result.RouteNetworkElementIds.Count > 1 && result.RouteNetworkElementIds.First() == sourceNode.Id && result.RouteNetworkElementIds.Last() == destNode.Id)
-                {
-                    // This is to always include the source segment, we cannot be sure of start or end node, so it might get removed.
-                    if (!result.RouteNetworkElementIds.Contains(sourceSegment.Id))
-                    {
-                        result.RouteNetworkElementIds.Insert(0, sourceSegment.Id);
-                        result.RouteSegmentElementIds.Insert(0, sourceSegment.Id);
-                    }
-
-                    // This is to always include the dest segment, we cannot be sure of start or end node, so it might get removed.
-                    if (!result.RouteNetworkElementIds.Contains(destSegment.Id))
-                    {
-                        result.RouteNetworkElementIds.Add(destSegment.Id);
-                        result.RouteSegmentElementIds.Add(destSegment.Id);
-                    }
-
-                    return Task.FromResult(
-                        Result.Ok<ShortestPathBetweenRouteSegmentsResult>(
-                            result
-                        )
-                    );
-                }
-
-                expandPercent = expandPercent * 2;
+                return Task.FromResult(Result.Fail<ShortestPathBetweenRouteSegmentsResult>(new FindNearestRouteSegmentsError(FindNearestRouteSegmentsErrorCodes.ERROR_REACHING_DESTINATION, $"Giving up finding path between segment with id: {sourceSegment.Id} and {destSegment.Id}"))
+                );
             }
 
-            return Task.FromResult(Result.Fail<ShortestPathBetweenRouteSegmentsResult>(new FindNearestRouteSegmentsError(FindNearestRouteSegmentsErrorCodes.ERROR_REACHING_DESTINATION, $"Giving up finding path between node with id: {sourceNode.Id} and {destNode.Id}"))
-            );
+            return Task.FromResult(Result.Ok<ShortestPathBetweenRouteSegmentsResult>(result));
         }
 
-        private ShortestPathBetweenRouteSegmentsResult AStartShortestPath(Guid sourceRouteNodeId, Guid destRouteNodeId, double expandPercent)
+        /// <summary>
+        /// A* search directly on the in-memory route network graph, using segment length as cost
+        /// and bird-fly distance as heuristic. Only the part of the network actually visited by
+        /// the search is touched, so no need to scan the whole network for candidates.
+        ///
+        /// The search starts from both ends of the source segment and stops at whichever end of the
+        /// dest segment is reached first, so the returned walk is the shortest one that includes
+        /// both segments - e.g. a walk that has to pass through the source or dest segment.
+        /// </summary>
+        private static ShortestPathBetweenRouteSegmentsResult? AStarShortestPath(
+            RouteSegment sourceSegment,
+            RouteNode sourceFromNode,
+            RouteNode sourceToNode,
+            RouteSegment destSegment,
+            RouteNode destFromNode,
+            RouteNode destToNode,
+            long version)
         {
             Stopwatch st = new Stopwatch();
-
             st.Start();
 
-            var graph = GetGraphForTracing(sourceRouteNodeId, destRouteNodeId, expandPercent);
+            double Heuristic(RouteNode node) =>
+                Math.Min(node.Distance(destFromNode.X, destFromNode.Y), node.Distance(destToNode.X, destToNode.Y));
 
-            var shortestPathResult = graph.ShortestPath(sourceRouteNodeId, destRouteNodeId);
+            var openSet = new PriorityQueue<RouteNode, double>();
+            var closedSet = new HashSet<Guid>();
+            var costSoFar = new Dictionary<Guid, double>();
+            var cameFrom = new Dictionary<Guid, (RouteSegment Segment, RouteNode Node)>();
 
-            var routeElementIdList = new RouteNetworkElementIdList();
-            routeElementIdList.AddRange(shortestPathResult);
-            var validateWalk = new ValidatedRouteNetworkWalk(routeElementIdList);
-
-            st.Stop();
-
-            return new ShortestPathBetweenRouteSegmentsResult(shortestPathResult, validateWalk.SegmentIds, st.ElapsedMilliseconds);
-        }
-
-
-        private GraphHolder GetGraphForTracing(Guid sourceRouteNodeId, Guid destRouteNodeId, double expandPercent)
-        {
-            var extent = new Model.Envelope();
-
-            IRouteNode sourceNode = GetNode(sourceRouteNodeId);
-            extent.ExpandToInclude(sourceNode.X, sourceNode.Y);
-
-            IRouteNode destNode = GetNode(destRouteNodeId);
-            extent.ExpandToInclude(destNode.X, destNode.Y);
-
-
-            if (extent.Width < extent.Height)
+            foreach (var startNode in new[] { sourceFromNode, sourceToNode })
             {
-                extent.ExpandWidth((extent.Height - extent.Width) / 2);
-            }
-            else if (extent.Width > extent.Height)
-            {
-                extent.ExpandHeight((extent.Width - extent.Height) / 2);
+                costSoFar[startNode.Id] = 0;
+                openSet.Enqueue(startNode, Heuristic(startNode));
             }
 
-            // Expand at least 50 meter to prevent small branch cables etc. to be out of extent
-            extent.Expand(50);
-
-            // Expand percentage
-            extent.ExpandPercent(expandPercent);
-
-            GraphHolder graph = new();
-
-            var version = _routeNetworkState.GetLatestCommitedVersion();
-
-            var routeNetworkCandidates = _routeNetworkRepository.GetByEnvelope(version, extent).ToList();
-
-            foreach (var routeNetworkElement in routeNetworkCandidates)
+            while (openSet.TryDequeue(out var currentNode, out _))
             {
-                if (routeNetworkElement is IRouteNode node)
+                if (currentNode.Id == destFromNode.Id || currentNode.Id == destToNode.Id)
                 {
-                    var shortestPathNode = new Node(new Position((float)node.X, (float)node.Y));
-                    graph.Nodes.Add(routeNetworkElement.Id, shortestPathNode);
-                    graph.NodeToRouteNodeId.Add(shortestPathNode, routeNetworkElement.Id);
-                }
-            }
+                    var routeNetworkElementIds = new List<Guid>();
+                    var routeSegmentIds = new List<Guid>();
 
-            foreach (var routeNetworkElement in routeNetworkCandidates)
-            {
-                if (routeNetworkElement is RouteSegment segment)
-                {
-                    // Only add segment if it has never been deleted
-                    if (routeNetworkElement.DeletionVersion == null)
+                    // Walk is built in reverse: dest segment, path back to a source segment end, source segment.
+                    routeNetworkElementIds.Add(currentNode.Id == destFromNode.Id ? destToNode.Id : destFromNode.Id);
+                    routeNetworkElementIds.Add(destSegment.Id);
+                    routeNetworkElementIds.Add(currentNode.Id);
+                    routeSegmentIds.Add(destSegment.Id);
+
+                    var nodeId = currentNode.Id;
+                    while (cameFrom.TryGetValue(nodeId, out var prev))
                     {
-                        var fromNodeId = segment.InV(version).Id;
-                        var toNodeId = segment.OutV(version).Id;
+                        routeNetworkElementIds.Add(prev.Segment.Id);
+                        routeNetworkElementIds.Add(prev.Node.Id);
+                        routeSegmentIds.Add(prev.Segment.Id);
+                        nodeId = prev.Node.Id;
+                    }
 
-                        if (graph.Nodes.TryGetValue(fromNodeId, out Node fromNode))
-                        {
-                            if (graph.Nodes.TryGetValue(toNodeId, out Node toNode))
-                            {
-                                var edgeForward = new Edge(fromNode, toNode, Velocity.FromKilometersPerHour(1000));
-                                graph.EdgeToRouteSegmentId.Add(edgeForward, segment.Id);
+                    routeNetworkElementIds.Add(sourceSegment.Id);
+                    routeNetworkElementIds.Add(nodeId == sourceFromNode.Id ? sourceToNode.Id : sourceFromNode.Id);
+                    routeSegmentIds.Add(sourceSegment.Id);
 
-                                var edgeBackward = new Edge(toNode, fromNode, Velocity.FromKilometersPerHour(1000));
-                                graph.EdgeToRouteSegmentId.Add(edgeBackward, segment.Id);
+                    routeNetworkElementIds.Reverse();
+                    routeSegmentIds.Reverse();
 
-                                fromNode.Outgoing.Add(edgeForward);
-                                toNode.Incoming.Add(edgeForward);
+                    st.Stop();
 
-                                fromNode.Incoming.Add(edgeBackward);
-                                toNode.Outgoing.Add(edgeBackward);
-                            }
-                        }
+                    return new ShortestPathBetweenRouteSegmentsResult(routeNetworkElementIds, routeSegmentIds, st.ElapsedMilliseconds);
+                }
+
+                // The priority queue might contain stale duplicates of already processed nodes.
+                if (!closedSet.Add(currentNode.Id))
+                {
+                    continue;
+                }
+
+                var currentCost = costSoFar[currentNode.Id];
+
+                foreach (var neighbor in currentNode.NeighborElements(version))
+                {
+                    // Only use segment if it has never been deleted.
+                    // The source and dest segments are always part of the walk, so they're never traversed by the search.
+                    if (neighbor is not RouteSegment segment || segment.DeletionVersion != null || segment.Id == sourceSegment.Id || segment.Id == destSegment.Id)
+                    {
+                        continue;
+                    }
+
+                    var inNode = segment.InV(version);
+                    var otherNode = (inNode.Id == currentNode.Id ? segment.OutV(version) : inNode) as RouteNode;
+
+                    if (otherNode == null || closedSet.Contains(otherNode.Id))
+                    {
+                        continue;
+                    }
+
+                    var newCost = currentCost + segment.Length;
+
+                    if (!costSoFar.TryGetValue(otherNode.Id, out var existingCost) || newCost < existingCost)
+                    {
+                        costSoFar[otherNode.Id] = newCost;
+                        cameFrom[otherNode.Id] = (segment, currentNode);
+                        openSet.Enqueue(otherNode, newCost + Heuristic(otherNode));
                     }
                 }
             }
 
-            return graph;
-        }
-
-        private IRouteNode GetNode(Guid nodeId)
-        {
-            var sourceNode = _routeNetworkState.GetRouteNetworkElement(nodeId) as IRouteNode;
-
-            if (sourceNode == null)
-                throw new ApplicationException($"Cannot find any route node with id: {nodeId} in route network state.");
-
-            return sourceNode;
-        }
-
-
-        class GraphHolder
-        {
-            public Dictionary<Guid, Node> Nodes = new();
-            public Dictionary<IEdge, Guid> EdgeToRouteSegmentId = new();
-            public Dictionary<INode, Guid> NodeToRouteNodeId = new();
-
-            public List<Guid> ShortestPath(Guid fromNodeId, Guid toNodeId)
-            {
-                List<Guid> routeNetworkElementIdsResult = new();
-
-                var pathFinder = new PathFinder();
-
-                var graphFromNode = Nodes[fromNodeId];
-                var graphToNode = Nodes[toNodeId];
-
-                var maxAgentSpeed = Velocity.FromKilometersPerHour(1);
-
-                var path = pathFinder.FindPath(graphFromNode, graphToNode, maximumVelocity: maxAgentSpeed);
-
-                if (path != null)
-                {
-                    IEdge? prevEdge = null;
-
-                    bool first = true;
-
-                    foreach (var currentEdge in path.Edges)
-                    {
-                        if (prevEdge != null)
-                        {
-                            var currentStartNodeId = NodeToRouteNodeId[currentEdge.Start];
-                            var currentEndNodeId = NodeToRouteNodeId[currentEdge.End];
-
-                            var prevStartNodeId = NodeToRouteNodeId[prevEdge.Start];
-                            var prevEndNodeId = NodeToRouteNodeId[prevEdge.End];
-
-                            // (s)prev(e)->(s)current(e)
-                            if (prevEndNodeId == currentStartNodeId)
-                            {
-                                if (first)
-                                {
-                                    routeNetworkElementIdsResult.Add(prevStartNodeId);
-                                    routeNetworkElementIdsResult.Add(EdgeToRouteSegmentId[prevEdge]);
-                                    routeNetworkElementIdsResult.Add(currentStartNodeId);
-
-                                    first = false;
-                                }
-
-                                routeNetworkElementIdsResult.Add(EdgeToRouteSegmentId[currentEdge]);
-                                routeNetworkElementIdsResult.Add(currentEndNodeId);
-                            }
-                            // (e)prev(s)->(s)current(e)
-                            else if (prevStartNodeId == currentStartNodeId)
-                            {
-                                if (first)
-                                {
-                                    routeNetworkElementIdsResult.Add(prevEndNodeId);
-                                    routeNetworkElementIdsResult.Add(EdgeToRouteSegmentId[prevEdge]);
-                                    routeNetworkElementIdsResult.Add(currentStartNodeId);
-                                    first = false;
-                                }
-
-                                routeNetworkElementIdsResult.Add(EdgeToRouteSegmentId[currentEdge]);
-                                routeNetworkElementIdsResult.Add(currentEndNodeId);
-                            }
-                            // (s)prev(e)->(e)current(s)
-                            else if (prevEndNodeId == currentEndNodeId)
-                            {
-                                if (first)
-                                {
-                                    routeNetworkElementIdsResult.Add(prevStartNodeId);
-                                    routeNetworkElementIdsResult.Add(EdgeToRouteSegmentId[prevEdge]);
-                                    routeNetworkElementIdsResult.Add(currentEndNodeId);
-                                    first = false;
-                                }
-
-                                routeNetworkElementIdsResult.Add(EdgeToRouteSegmentId[currentEdge]);
-                                routeNetworkElementIdsResult.Add(currentStartNodeId);
-                            }
-                            // (e)prev(s)->(e)current(s)
-                            else if (prevStartNodeId == currentEndNodeId)
-                            {
-                                if (first)
-                                {
-                                    routeNetworkElementIdsResult.Add(prevEndNodeId);
-                                    routeNetworkElementIdsResult.Add(EdgeToRouteSegmentId[prevEdge]);
-                                    routeNetworkElementIdsResult.Add(currentEndNodeId);
-                                    first = false;
-                                }
-
-                                routeNetworkElementIdsResult.Add(EdgeToRouteSegmentId[currentEdge]);
-                                routeNetworkElementIdsResult.Add(currentStartNodeId);
-                            }
-
-                        }
-
-
-                        prevEdge = currentEdge;
-                    }
-
-                    if (routeNetworkElementIdsResult.Count == 0 && prevEdge != null)
-                    {
-                        var prevStartNodeId = NodeToRouteNodeId[prevEdge.Start];
-                        var prevEndNodeId = NodeToRouteNodeId[prevEdge.End];
-
-                        if (prevStartNodeId == fromNodeId)
-                        {
-                            routeNetworkElementIdsResult.Add(prevStartNodeId);
-                            routeNetworkElementIdsResult.Add(EdgeToRouteSegmentId[prevEdge]);
-                            routeNetworkElementIdsResult.Add(prevEndNodeId);
-                        }
-                        else
-                        {
-                            routeNetworkElementIdsResult.Add(prevEndNodeId);
-                            routeNetworkElementIdsResult.Add(EdgeToRouteSegmentId[prevEdge]);
-                            routeNetworkElementIdsResult.Add(prevStartNodeId);
-                        }
-                    }
-                }
-
-                return routeNetworkElementIdsResult;
-            }
+            return null;
         }
     }
 }
